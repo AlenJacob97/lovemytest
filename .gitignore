@@ -1,0 +1,12 @@
+# dependencies & build
+node_modules/
+.next/
+out/
+
+# env files
+.env*
+!.env.local.example
+
+# misc
+.DS_Store
+npm-debug.log*
