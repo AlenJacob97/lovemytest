@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { m } from "framer-motion"; // <— motion alias with friendlier TS types
+import { m } from "framer-motion"; // motion alias
 import { Search, Send, Loader2, GraduationCap, History, Sparkles } from "lucide-react";
 
 /* Turn Unicode superscripts into ^digits for backend, and flatten HTML <sup>2</sup> -> ^2 */
@@ -9,16 +9,15 @@ function fromSuperscriptsToCaret(text: string): string {
     "⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁺":"+","⁻":"-"
   };
 
-  // Prefer plain text; if HTML is all we get, strip tags first
   let out = text;
 
-  // Replace HTML <sup>...</sup> to caret exponent (handles some rich-text pastes)
+  // Convert <sup>...</sup> to caret exponents
   out = out.replace(/<\s*sup\s*>\s*([+-]?\d+)\s*<\s*\/\s*sup\s*>/gi, "^$1");
 
-  // Remove any remaining HTML tags if user pasted full fragments
+  // Strip any remaining HTML tags
   out = out.replace(/<[^>]+>/g, " ");
 
-  // Convert Unicode superscripts to ^digits (e.g., x² -> x^2)
+  // Convert Unicode superscripts to ^digits
   out = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, (m) => "^" + m.split("").map(ch => supMap[ch] ?? ch).join(""));
 
   return out.trim();
@@ -75,14 +74,16 @@ export default function Page() {
 
       {/* Hero */}
       <section className="mx-auto grid max-w-4xl gap-6 px-6 pb-6 pt-4 text-center">
-        <m.h1
-          className="text-3xl font-bold tracking-tight md:text-5xl"
+        <m.div
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          Ask any study question. Get an answer sized for your marks.
-        </m.h1>
+          <h1 className="text-3xl font-bold tracking-tight md:text-5xl">
+            Ask any study question. Get an answer sized for your marks.
+          </h1>
+        </m.div>
+
         <p className="text-gray-600 md:text-lg">
           Built for quick homework help and exam prep — like classic Q&amp;A threads, now instant with AI.
         </p>
@@ -103,7 +104,7 @@ export default function Page() {
                   const plain = e.clipboardData.getData("text/plain");
                   const html = e.clipboardData.getData("text/html");
                   const normalized = fromSuperscriptsToCaret(plain || html || "");
-                  // Insert at caret position for better UX
+                  // Insert at caret position
                   const el = e.target as HTMLInputElement;
                   const start = el.selectionStart ?? question.length;
                   const end = el.selectionEnd ?? question.length;
