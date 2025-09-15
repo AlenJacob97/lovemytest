@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { z } from "zod";
+export const runtime = "nodejs";          // ensure Serverless/Node runtime
+export const dynamic = "force-dynamic";   // disable static caching for this route
 
 /* ---------- Formatting helper: clean up math steps ---------- */
 function formatMathAnswer(raw: string): string {
@@ -103,11 +105,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ answer });
   } catch (err: any) {
-    console.error(err);
-    const message =
-      err?.issues?.[0]?.message ||
-      err?.message ||
-      "Bad Request";
-    return new NextResponse(message, { status: 400 });
-  }
+  console.error("API error:", err);
+  const message =
+    err?.response?.data?.error?.message ||
+    err?.message ||
+    "Server error";
+  return new NextResponse(message, { status: 500 });
+}
 }
