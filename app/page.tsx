@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion"; // <— motion alias with friendlier TS types
 import { Search, Send, Loader2, GraduationCap, History, Sparkles } from "lucide-react";
 
 /* Turn Unicode superscripts into ^digits for backend, and flatten HTML <sup>2</sup> -> ^2 */
@@ -9,13 +9,19 @@ function fromSuperscriptsToCaret(text: string): string {
     "⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁺":"+","⁻":"-"
   };
 
-  // Replace HTML <sup>...</sup> first (if pasting rich text)
-  let out = text.replace(/<\s*sup\s*>\s*([+-]?\d+)\s*<\s*\/\s*sup\s*>/gi, "^$1");
+  // Prefer plain text; if HTML is all we get, strip tags first
+  let out = text;
 
-  // Replace Unicode superscript sequences with ^digits (e.g., x² -> x^2)
+  // Replace HTML <sup>...</sup> to caret exponent (handles some rich-text pastes)
+  out = out.replace(/<\s*sup\s*>\s*([+-]?\d+)\s*<\s*\/\s*sup\s*>/gi, "^$1");
+
+  // Remove any remaining HTML tags if user pasted full fragments
+  out = out.replace(/<[^>]+>/g, " ");
+
+  // Convert Unicode superscripts to ^digits (e.g., x² -> x^2)
   out = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, (m) => "^" + m.split("").map(ch => supMap[ch] ?? ch).join(""));
 
-  return out;
+  return out.trim();
 }
 
 export default function Page() {
@@ -69,14 +75,14 @@ export default function Page() {
 
       {/* Hero */}
       <section className="mx-auto grid max-w-4xl gap-6 px-6 pb-6 pt-4 text-center">
-        <motion.h1
+        <m.h1
           className="text-3xl font-bold tracking-tight md:text-5xl"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
           Ask any study question. Get an answer sized for your marks.
-        </motion.h1>
+        </m.h1>
         <p className="text-gray-600 md:text-lg">
           Built for quick homework help and exam prep — like classic Q&amp;A threads, now instant with AI.
         </p>
@@ -88,31 +94,22 @@ export default function Page() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 className="h-12 w-full rounded-xl border border-gray-300 pl-9 pr-3 text-base outline-none focus:ring-2 focus:ring-indigo-200"
-                placeholder="Type or paste a question (e.g., Define Pythagoras theorem)"
+                placeholder="Type or paste a question (e.g., Prove (sin^4θ − cos^4θ + 1) cosec^2θ = 2)"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !disabled) handleAsk(); }}
                 onPaste={(e) => {
-  e.preventDefault();
-
-  // Try plain text first, fallback to stripping HTML
-  let data = e.clipboardData.getData("text/plain");
-  if (!data) {
-    // If plain text is empty, fallback to HTML but remove tags
-    const html = e.clipboardData.getData("text/html");
-    data = html.replace(/<[^>]+>/g, " "); // strip tags
-  }
-
-  const normalized = fromSuperscriptsToCaret(data.trim());
-
-  // Insert at caret position
-  const el = e.target as HTMLInputElement;
-  const start = el.selectionStart ?? question.length;
-  const end = el.selectionEnd ?? question.length;
-  const next = question.slice(0, start) + normalized + question.slice(end);
-  setQuestion(next);
-}}
-
+                  e.preventDefault();
+                  const plain = e.clipboardData.getData("text/plain");
+                  const html = e.clipboardData.getData("text/html");
+                  const normalized = fromSuperscriptsToCaret(plain || html || "");
+                  // Insert at caret position for better UX
+                  const el = e.target as HTMLInputElement;
+                  const start = el.selectionStart ?? question.length;
+                  const end = el.selectionEnd ?? question.length;
+                  const next = question.slice(0, start) + normalized + question.slice(end);
+                  setQuestion(next);
+                }}
               />
             </div>
 
@@ -146,10 +143,10 @@ export default function Page() {
           <div className="mt-3 flex flex-wrap gap-2">
             {[
               "Solve: 3x + 5 = 17",
-              "Prove that (sin^4θ – cos^4θ + 1) cosec^2θ = 2",
+              "Define Pythagoras theorem",
               "Find derivative of x^3",
               "Explain photosynthesis in short",
-              "Define Pythagoras theorem"
+              "State Pythagoras theorem"
             ].map((q) => (
               <button
                 key={q}
@@ -178,7 +175,7 @@ export default function Page() {
                 placeholder="Your answer will appear here sized for the selected marks."
               />
               <div className="mt-3 text-xs text-gray-500">
-                Note: Connected to a live backend via <code>/api/answer</code>. 
+                Note: Connected to a live backend via <code>/api/answer</code>. Paste detection converts superscripts (², ³) to ^2, ^3 automatically.
               </div>
             </div>
           </div>
