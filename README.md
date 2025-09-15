@@ -1,5 +1,5 @@
 
-# MeritMentor Starter (Next.js)
+# Lovemytest (Next.js)
 
 Ask any study question. Get an answer sized for your marks (1–5).
 
